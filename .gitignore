@@ -9,3 +9,7 @@ dist/
 .ipynb_checkpoints/
 demos/outputs/
 runs/
+experiments/manyih/data/
+.env
+.env.*
+!.env.example

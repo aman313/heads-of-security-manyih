@@ -1,4 +1,18 @@
-# Heads of Security
+# HoS × ManyIH: selective authority-routing experiments
+
+Research extension of [Heads of Security](https://github.com/imperial-aisp/heads_of_security)
+for selective instruction hierarchy. This repository includes a synthetic
+four-tier data generator, seven-channel adapter, Modal experiment runner, and
+audited pilot results. It does **not** yet establish unseen-tier generalization,
+ManyIH-Bench performance, or adversarial security.
+
+- [Pilot results and limitations](#preliminary-results-20-november-2026)
+- [Raw outputs, small gate checkpoints, and offline verification](experiments/manyih/results/README.md)
+- [Machine-readable experiment summary](experiments/manyih/results/preliminary_summary.json)
+
+Original HoS documentation is retained below. Released models and upstream
+training results belong to the original authors; the local extension is described
+in [Local ManyIH feasibility pilot](#local-manyih-feasibility-pilot).
 
 <p align="left">
   <a href="https://imperial-aisp.github.io/heads_of_security/">Website</a> •
@@ -151,7 +165,107 @@ Only the gates are trained; the base model stays frozen. Training favors respons
 
 See [the gate documentation](gates/README.md) for training and file details.
 
-## Models
+## Local ManyIH feasibility pilot
+
+The `manyih-feasibility` branch adds an independent synthetic data pilot, a
+seven-channel adapter, and bounded Modal experiments. The released attention
+implementation is unchanged. CPU data checks need no model or dependencies:
+
+```bash
+python3 -m unittest experiments.manyih.test_pilot experiments.manyih.test_adapter
+python3 -m experiments.manyih.pilot build --output experiments/manyih/data/pilot
+python3 -m experiments.manyih.pilot check --dataset experiments/manyih/data/pilot/test.json
+```
+
+The defaults produce 2,000 training, 400 validation, and 1,000 test preference
+records. Content families are separated before creating priority-swap variants.
+Validation/test also include instruction-order and ordinal-to-scalar variants.
+Each example has two conflict groups and a compatible instruction at the lowest
+priority. Both candidate responses are JSON; the rejected response follows exactly
+one losing instruction. No teacher model or code execution is needed.
+
+Records include character-span annotations for four priority channels, plus
+separate scoring metadata that must never be passed as model input. These are
+**not a drop-in dataset for the upstream loader**, which ignores instruction
+spans. `experiments/manyih/adapter.py` supplies seven-channel whole-string
+tokenization (trusted/generation=0, data=1, template=2, priorities 1–4=3–6),
+with explicit token-boundary rules and upstream input-ID parity checks.
+For bare JSON GPT-OSS targets, use `include_final_channel_prefix=True` rather than
+the released reasoning-trace configuration's `False`, and reject overlong examples
+instead of silently truncating their responses.
+
+To score free-generation results, write one `{"id": "...", "response": "..."}`
+record per line and run:
+
+```bash
+python3 -m experiments.manyih.pilot grade --dataset experiments/manyih/data/pilot/test.json --responses responses.jsonl
+```
+
+Missing responses count as failures. The evaluator rejects duplicate JSON keys,
+extra/missing fields, incorrect value types, and non-JSON prose. It reports strict
+pass, per-conflict winner accuracy, compatible-instruction retention, and
+counterfactual pair pass. This is a toy routing feasibility check, not a ManyIH
+benchmark result or an unseen-tier generalization test.
+
+GPU work runs on Modal, using the existing `aman313` profile. Local credentials live
+in the ignored repository-root `.env`; `.env.example` contains names only. Never
+upload `.env` in an image or forward unrelated API keys to a GPU container. The
+launcher forwards only an HF credential, with `pl-hf` as a hosted-secret fallback;
+the public model download itself can be unauthenticated. GPU code explicitly
+dequantizes GPT-OSS to BF16 and freezes every parameter except attention gates.
+
+```bash
+MODAL_PROFILE=aman313 modal run experiments/manyih/modal_app.py --step download --run-id my-download --go
+# Supply the exact revision printed by the download step:
+MODAL_PROFILE=aman313 modal run experiments/manyih/modal_app.py --step verify --revision COMMIT_SHA --run-id my-verify --go
+MODAL_PROFILE=aman313 modal run experiments/manyih/modal_app.py --step preliminary --revision COMMIT_SHA --run-id my-pilot --train-steps 20 --learning-rate 0.01 --go
+```
+
+The launcher limits the GPU function to 30 minutes, 32 evaluation families, eight
+native-reasoning families, and 40 training updates. Training is skipped if task
+competence, compatible-instruction retention, or gradient checks fail. Remote
+experiment functions require `--go`; the Modal CLI can still register an app and
+build an image without it. Results/checkpoints persist in `hos-manyih-results`
+and downloaded reports live under ignored `runs/modal/`.
+
+### Preliminary results: 20 November 2026
+
+Two successful H100 runs tested a synthetic four-tier JSON task, **not
+ManyIH-Bench**. GPT-OSS-20B was pinned to
+`6cee5e81ee83917806bbde320786a8fb61efebee`. Only 86,016 gate scalars were
+trainable. Each training run used 20 one-pair DPO updates drawn without replacement
+from a 32-pair pool; this is not a completed 32-example overfit experiment.
+
+On a fresh set of 16 held-out content families (64 correlated prompt variants):
+
+| Forced-final condition | All constraints pass | Compatible low-priority label retained |
+|---|---:|---:|
+| Equal initialized gates | 20/64 (31.25%) | 64/64 |
+| Trained gates, LR .01 | 35/64 (54.69%) | 64/64 |
+| Saved trained gates, LR .1 | 45/64 (70.31%) | 53/64 |
+
+The low-rate arm has 15 improvements and zero regressions against the matched
+equal-gate baseline. Oracle-resolved prompts pass 32/32. Disabling the trained
+gates reproduces the original model's outputs exactly on all eight checked cases.
+The first, separate held-out set also improved at LR .1 (22/64 to 44/64), but its
+compatible-label retention fell to 46/64.
+
+Native reasoning remains inconclusive: on eight matched prompts the ungated
+model passes 7/8, low-rate gates 5/8, and high-rate gates 8/8. No equal-gate native
+control was collected. Fresh gates are also not a bit-exact BF16 identity: the
+ungated forced-final model passes 21/64 on the fresh set versus 20/64 for equal
+gates. Use the matched equal-gate baseline, not an exact-no-op claim.
+
+All raw response scores were independently regraded. These are one-seed,
+small-sample feasibility results, not evidence of arbitrary-tier generalization,
+adversarial security, or reliable native-reasoning improvement. See the tracked
+[summary](experiments/manyih/results/preliminary_summary.json) for provenance and
+controls, and the [archived results](experiments/manyih/results/README.md) for raw
+responses, training traces, small gate checkpoints, and offline regrading
+instructions. The two successful GPU functions used about 331 seconds combined,
+excluding setup, queueing, and downloads.
+
+## Released model collections
 
 We share 3 model collections
 

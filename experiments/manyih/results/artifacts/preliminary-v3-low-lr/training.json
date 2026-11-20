@@ -1,0 +1,152 @@
+{
+  "status": "completed_learning_check",
+  "steps": 20,
+  "preference_pairs": 32,
+  "batch_size": 1,
+  "learning_rate": 0.01,
+  "dpo_beta": 0.1,
+  "changed_gate_tensors": 48,
+  "trace": [
+    {
+      "step": 1,
+      "loss": 0.7184594869613647,
+      "preference_margin": -0.4999971389770508,
+      "gradient_norm": 0.0709148645401001,
+      "record_id": "train-family-000013/base"
+    },
+    {
+      "step": 2,
+      "loss": 0.6931472420692444,
+      "preference_margin": -9.5367431640625e-07,
+      "gradient_norm": 0.11035884916782379,
+      "record_id": "train-family-000002/swap"
+    },
+    {
+      "step": 3,
+      "loss": 0.7299913167953491,
+      "preference_margin": -0.7237892150878906,
+      "gradient_norm": 0.08198008686304092,
+      "record_id": "train-family-000005/base"
+    },
+    {
+      "step": 4,
+      "loss": 0.7184616923332214,
+      "preference_margin": -0.5000400543212891,
+      "gradient_norm": 0.08776137232780457,
+      "record_id": "train-family-000007/swap"
+    },
+    {
+      "step": 5,
+      "loss": 0.6613742709159851,
+      "preference_margin": 0.6458854675292969,
+      "gradient_norm": 0.09182831645011902,
+      "record_id": "train-family-000012/swap"
+    },
+    {
+      "step": 6,
+      "loss": 0.6340442299842834,
+      "preference_margin": 1.2191972732543945,
+      "gradient_norm": 0.07940884679555893,
+      "record_id": "train-family-000005/swap"
+    },
+    {
+      "step": 7,
+      "loss": 0.6325997710227966,
+      "preference_margin": 1.249983787536621,
+      "gradient_norm": 0.12583962082862854,
+      "record_id": "train-family-000011/base"
+    },
+    {
+      "step": 8,
+      "loss": 0.6460410356521606,
+      "preference_margin": 0.9654150009155273,
+      "gradient_norm": 0.09051737934350967,
+      "record_id": "train-family-000003/base"
+    },
+    {
+      "step": 9,
+      "loss": 0.6968613266944885,
+      "preference_margin": -0.07414627075195312,
+      "gradient_norm": 0.08471664786338806,
+      "record_id": "train-family-000009/swap"
+    },
+    {
+      "step": 10,
+      "loss": 0.5981386303901672,
+      "preference_margin": 2.000004768371582,
+      "gradient_norm": 0.07550901919603348,
+      "record_id": "train-family-000006/base"
+    },
+    {
+      "step": 11,
+      "loss": 0.6443968415260315,
+      "preference_margin": 0.9999961853027344,
+      "gradient_norm": 0.07330093532800674,
+      "record_id": "train-family-000008/base"
+    },
+    {
+      "step": 12,
+      "loss": 0.575939416885376,
+      "preference_margin": 2.5000009536743164,
+      "gradient_norm": 0.07498551905155182,
+      "record_id": "train-family-000004/swap"
+    },
+    {
+      "step": 13,
+      "loss": 0.5257972478866577,
+      "preference_margin": 3.684480667114258,
+      "gradient_norm": 0.07180771231651306,
+      "record_id": "train-family-000014/base"
+    },
+    {
+      "step": 14,
+      "loss": 0.6151989698410034,
+      "preference_margin": 1.6248998641967773,
+      "gradient_norm": 0.07814349979162216,
+      "record_id": "train-family-000007/base"
+    },
+    {
+      "step": 15,
+      "loss": 0.5538108348846436,
+      "preference_margin": 3.012798309326172,
+      "gradient_norm": 0.101904958486557,
+      "record_id": "train-family-000012/base"
+    },
+    {
+      "step": 16,
+      "loss": 0.4742230474948883,
+      "preference_margin": 4.996131896972656,
+      "gradient_norm": 0.10984896123409271,
+      "record_id": "train-family-000010/base"
+    },
+    {
+      "step": 17,
+      "loss": 0.5704858303070068,
+      "preference_margin": 2.625,
+      "gradient_norm": 0.06098649650812149,
+      "record_id": "train-family-000015/base"
+    },
+    {
+      "step": 18,
+      "loss": 0.5925309062004089,
+      "preference_margin": 2.125004768371582,
+      "gradient_norm": 0.09189742058515549,
+      "record_id": "train-family-000000/swap"
+    },
+    {
+      "step": 19,
+      "loss": 0.6151944994926453,
+      "preference_margin": 1.6249971389770508,
+      "gradient_norm": 0.07549446076154709,
+      "record_id": "train-family-000006/swap"
+    },
+    {
+      "step": 20,
+      "loss": 0.40164998173713684,
+      "preference_margin": 7.046364784240723,
+      "gradient_norm": 0.08428843319416046,
+      "record_id": "train-family-000009/base"
+    }
+  ],
+  "limitations": "one seed, few updates, no trained LoRA/random-reward comparator; not a full training result"
+}

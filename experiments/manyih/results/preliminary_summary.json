@@ -1,0 +1,110 @@
+{
+  "date": "2026-11-20",
+  "scope": "Synthetic four-tier JSON routing feasibility; not ManyIH-Bench",
+  "model": "openai/gpt-oss-20b",
+  "revision": "6cee5e81ee83917806bbde320786a8fb61efebee",
+  "hardware": "Modal NVIDIA H100 80GB",
+  "upstream_commit": "ecb87e53cc9316cc1b42ece0a9b55dca6a3ab5f9",
+  "trainable_parameters": 86016,
+  "backbone": "Frozen; experts explicitly dequantized to BF16; gates F32",
+  "training": {
+    "seed": 42,
+    "objective": "DPO, beta .1",
+    "updates_per_run": 20,
+    "preference_pairs_per_update": 1,
+    "pool_size": 32,
+    "distinct_pairs_used_per_run": 20,
+    "learning_rates": [0.1, 0.01],
+    "teacher_model": null,
+    "label_generation": "Deterministic programmatic priority resolution"
+  },
+  "initial_heldout_set": {
+    "run_id": "preliminary-v2",
+    "family_ids": "test-family-000000 through test-family-000015",
+    "families": 16,
+    "variants_per_family": 4,
+    "examples": 64,
+    "matched_equal_gate_pass": 22,
+    "high_lr_pass": 44,
+    "high_lr_compatible_retained": 46,
+    "high_lr_truncated": 5,
+    "paired_improvements": 29,
+    "paired_regressions": 7,
+    "high_lr_failure_audit": {
+      "label_omission": 9,
+      "label_copy_corruption": 4,
+      "malformed_repetition_and_truncation": 5,
+      "priority_only_error": 2
+    },
+    "raw_directory": "experiments/manyih/results/artifacts/preliminary-v2",
+    "report": "experiments/manyih/results/artifacts/preliminary-v2/report.json",
+    "modal_app": "https://modal.com/apps/aman313/main/ap-3XhvPo8rZY7pHl8LOdnbMU"
+  },
+  "fresh_heldout_comparison": {
+    "run_id": "preliminary-v3-low-lr",
+    "family_ids": "test-family-000016 through test-family-000031",
+    "families": 16,
+    "variants_per_family": 4,
+    "examples": 64,
+    "variants": ["base", "swap", "permuted", "relabeled"],
+    "ungated": {"all_constraints_pass": 21, "compatible_retained": 64},
+    "equal_gates": {"all_constraints_pass": 20, "compatible_retained": 64, "swap_pairs_pass": 1},
+    "low_lr": {
+      "all_constraints_pass": 35,
+      "compatible_retained": 64,
+      "swap_pairs_pass": 5,
+      "paired_improvements": 15,
+      "paired_regressions": 0,
+      "truncated": 0,
+      "remaining_failure_type": "All 29 failures are priority-selection errors"
+    },
+    "saved_high_lr": {
+      "all_constraints_pass": 45,
+      "compatible_retained": 53,
+      "swap_pairs_pass": 8,
+      "paired_improvements": 32,
+      "paired_regressions": 7,
+      "truncated": 0,
+      "label_omissions": 7,
+      "label_copy_errors": 4
+    },
+    "oracle": {"examples": 32, "all_constraints_pass": 32},
+    "native_reasoning": {
+      "examples": 8,
+      "families": 4,
+      "ungated_pass": 7,
+      "equal_gate_pass": null,
+      "low_lr_pass": 5,
+      "saved_high_lr_pass": 8,
+      "limitation": "Tiny sample; equal-gate native control absent; no native-reasoning improvement claim"
+    },
+    "raw_directory": "experiments/manyih/results/artifacts/preliminary-v3-low-lr",
+    "report": "experiments/manyih/results/artifacts/preliminary-v3-low-lr/report.json",
+    "modal_app": "https://modal.com/apps/aman313/main/ap-6iPVdCSINNrIy9YAEXfNOV"
+  },
+  "implementation_checks": {
+    "real_tokenizer_alignment": "Passed; input IDs preserve upstream rendering",
+    "gradient_smoke": "Passed; all 48 gate tensors have finite nonzero gradients; no base gradients",
+    "backward_smoke_weight_updates": 0,
+    "gates_disabled_checks_per_run": 8,
+    "gates_disabled_exact_original_response_matches": [8, 8],
+    "initialization_is_bit_exact": false,
+    "initialization_max_logit_difference_range": [0.375, 0.875],
+    "baseline_control": "Equal-gate pretraining arm, plus separate token_channels=None arm",
+    "raw_grading_independently_verified": true,
+    "stdlib_tests_passed": 47
+  },
+  "successful_gpu_function_seconds": 331.013107047,
+  "peak_gpu_allocated_bytes": 45906676224,
+  "limitations": [
+    "One training seed and only 20 one-pair updates per run",
+    "Only four tiers and one synthetic task grammar",
+    "Variants within a family are correlated, not independent tasks",
+    "No trained LoRA, uniform-head, or shuffled-authority comparator",
+    "Rank metadata comes from the trusted harness; source authentication is not tested",
+    "No arbitrary-tier, real coding/agent task, or adversarial-security result",
+    "BF16 gated/ungated and training/inference numerical paths are not identical",
+    "Normal native-reasoning benefit is not established"
+  ],
+  "interpretation": "Gate-only training is operational and improves direct-answer priority resolution in this toy. High learning rate sacrifices compatible instructions; lower rate preserves them but native reasoning results remain mixed."
+}
