@@ -259,12 +259,11 @@ def run_preliminary(config: dict, output: Path, commit=lambda: None) -> dict:
 
     from experiments.manyih.gradient_check import gradient_smoke
 
-    if time.monotonic() - started < 22 * 60:
-        smoke_record = generate_records("train", 1, config["seed"])[0]
-        report["checks"]["gradient_smoke"] = gradient_smoke(model, tok, smoke_record, batch_tensors)
-        checkpoint("gradient_smoke")
-    else:
-        report["checks"]["gradient_smoke"] = {"status": "skipped_time_budget"}
+    # The caller selects an experiment-specific timeout, enforced by Modal.
+    # Do not silently skip stages after the old pilot's fixed 20/22-minute marks.
+    smoke_record = generate_records("train", 1, config["seed"])[0]
+    report["checks"]["gradient_smoke"] = gradient_smoke(model, tok, smoke_record, batch_tensors)
+    checkpoint("gradient_smoke")
 
     requested_steps = config["train_steps"]
     can_train = (
@@ -286,8 +285,6 @@ def run_preliminary(config: dict, output: Path, commit=lambda: None) -> dict:
             "baseline_pass": identity["exact_pass"],
             "oracle_pass": oracle["exact_pass"],
         }
-    elif time.monotonic() - started > 20 * 60:
-        report["training"] = {"status": "skipped_time_budget"}
     else:
         _learning_check(model, tok, config, output, report, batch_tensors, run_arm, save)
     report["peak_gpu_memory_bytes"] = torch.cuda.max_memory_allocated()

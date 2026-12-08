@@ -218,15 +218,26 @@ dequantizes GPT-OSS to BF16 and freezes every parameter except attention gates.
 MODAL_PROFILE=aman313 modal run experiments/manyih/modal_app.py --step download --run-id my-download --go
 # Supply the exact revision printed by the download step:
 MODAL_PROFILE=aman313 modal run experiments/manyih/modal_app.py --step verify --revision COMMIT_SHA --run-id my-verify --go
-MODAL_PROFILE=aman313 modal run experiments/manyih/modal_app.py --step preliminary --revision COMMIT_SHA --run-id my-pilot --train-steps 20 --learning-rate 0.01 --go
+# Choose PLANNED_TIMEOUT_SECONDS from the experiment's workload and cost bound:
+MODAL_PROFILE=aman313 modal run experiments/manyih/modal_app.py --step preliminary --revision COMMIT_SHA --run-id my-pilot --train-steps 20 --learning-rate 0.01 --gpu-timeout-seconds PLANNED_TIMEOUT_SECONDS --go
 ```
 
-The launcher limits the GPU function to 30 minutes, 32 evaluation families, eight
-native-reasoning families, and 40 training updates. Training is skipped if task
+There is no blanket 30-minute GPU limit. GPU submission requires an explicit,
+experiment-specific timeout within Modal's provider limit. Design frugal stages
+and justify the timeout against the remaining USD 50 total campaign budget;
+keep one campaign GPU job running at a time and ask the user near budget or in
+doubt. The pilot still limits evaluation to 32 families, eight native-reasoning
+families, and 40 training updates. Training is skipped if task
 competence, compatible-instruction retention, or gradient checks fail. Remote
 experiment functions require `--go`; the Modal CLI can still register an app and
 build an image without it. Results/checkpoints persist in `hos-manyih-results`
 and downloaded reports live under ignored `runs/modal/`.
+
+See [the Marvin handoff](docs/MARVIN_HANDOFF.md) and
+[autonomous-experiment runbook](docs/AUTONOMOUS_EXPERIMENTS.md) for the cloud
+setup requirements and controls. Unattended execution is not ready until the
+durable controller, authenticated connection and independent budget gate have
+been implemented and verified.
 
 ### Preliminary results: 20 November 2026
 
