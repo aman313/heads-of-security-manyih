@@ -1,0 +1,4 @@
+# CPU-only controller dependencies. GPU/model packages live in the Modal image.
+# Modal 1.7.0 declares the proxy extra used by the cloud connection smoke test.
+modal[api-proxy-support]==1.7.0
+ruff==0.16.9

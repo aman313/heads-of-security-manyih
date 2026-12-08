@@ -1,8 +1,11 @@
-"""Bounded Modal entrypoints for the preliminary HoS/ManyIH experiment.
+"""Explicitly configured Modal entrypoints for the preliminary HoS/ManyIH experiment.
 
 No download/GPU function is called without --go. Modal CLI may still build images
 while registering the app. Only code directories are uploaded, never .env.
 Example: MODAL_PROFILE=aman313 modal run experiments/manyih/modal_app.py --step download --go
+
+GPU submissions require --gpu-timeout-seconds for each experiment. There is no
+blanket run limit beyond Modal's documented 24-hour Function timeout ceiling.
 """
 
 from __future__ import annotations
@@ -18,6 +21,18 @@ import modal
 ROOT = Path(__file__).resolve().parents[2] if modal.is_local() else Path("/root/project")
 MODEL = "openai/gpt-oss-20b"
 PROFILE = "aman313"
+MAX_GPU_TIMEOUT_SECONDS = 86400
+
+
+def _validate_gpu_timeout_seconds(value: int, *, required: bool = False) -> int | None:
+    """Zero means unset in a plan, never an implicit timeout for a paid run."""
+    if type(value) is not int or not 0 <= value <= MAX_GPU_TIMEOUT_SECONDS:
+        raise ValueError("gpu_timeout_seconds must be an integer in 1..86400, or 0 when unset in a plan")
+    if value == 0:
+        if required:
+            raise ValueError("GPU submission requires an explicitly chosen --gpu-timeout-seconds in 1..86400")
+        return None
+    return value
 
 
 def _hf_secrets():
@@ -122,7 +137,6 @@ def verify_cache(revision: str):
     gpu="H100",
     volumes={"/cache": cache, "/artifacts": artifacts},
     secrets=secrets,
-    timeout=1800,
     cpu=6,
     memory=98304,
     retries=0,
@@ -130,6 +144,7 @@ def verify_cache(revision: str):
 def preliminary(config: dict):
     from experiments.manyih.runtime import run_preliminary
 
+    _validate_gpu_timeout_seconds(config.get("gpu_timeout_seconds", 0), required=True)
     output = Path("/artifacts") / config["run_id"]
     try:
         return run_preliminary(config, output, commit=artifacts.commit)
@@ -149,12 +164,14 @@ def main(
     family_offset: int = 0,
     compare_gates: str = "",
     revision: str = "",
+    gpu_timeout_seconds: int = 0,
     go: bool = False,
 ):
     if os.environ.get("MODAL_PROFILE") != PROFILE:
         raise ValueError(f"Set MODAL_PROFILE={PROFILE}; refusing another workspace")
     if step not in {"download", "verify", "preliminary"}:
         raise ValueError("step must be download, verify, or preliminary")
+    selected_gpu_timeout = _validate_gpu_timeout_seconds(gpu_timeout_seconds, required=go and step == "preliminary")
     if not 1 <= families <= 32 or not 0 <= native_families <= 8 or not 0 <= train_steps <= 40:
         raise ValueError("preliminary limits: families<=32, native_families<=8, train_steps<=40")
     if not 0 < learning_rate <= 0.1 or not 0 <= family_offset <= 250:
@@ -184,10 +201,12 @@ def main(
         "force_final_max_new_tokens": 128,
         "native_max_new_tokens": 1024,
         "source_hash": h.hexdigest()[:16],
-        "gpu_timeout_seconds": 1800,
+        "gpu_timeout_seconds": selected_gpu_timeout if step == "preliminary" else None,
     }
     if not go:
-        print(json.dumps({"dry_run": True, "step": step, "config": config}, indent=2))
+        missing = ["--gpu-timeout-seconds"] if step == "preliminary" and selected_gpu_timeout is None else []
+        plan = {"dry_run": True, "step": step, "missing_submission_settings": missing, "config": config}
+        print(json.dumps(plan, indent=2))
         return
     if step != "download" and (len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision)):
         raise ValueError("verify/preliminary requires --revision with the SHA returned by the download step")
@@ -200,7 +219,7 @@ def main(
     elif step == "verify":
         payload = verify_cache.remote(revision)
     else:
-        payload = preliminary.remote(config)
+        payload = preliminary.with_options(timeout=selected_gpu_timeout).remote(config)
     local.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(payload, indent=2) + "\n")
     print(json.dumps({"saved": str(target), "result": payload.get("summary", payload)}, indent=2))
