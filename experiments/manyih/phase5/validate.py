@@ -40,14 +40,23 @@ def validate(folder):
     if not np.isfinite([max_z, max_probe]).all() or max_z > 0.025 or max_probe > 2e-4:
         raise ValueError(f"Runtime reconstruction failed: LSE {max_z}, probe {max_probe}")
     legacy_errors = []
-    if "legacy_native" in m:
+    if m.get("legacy_native"):
         for pair in metrics["windows"]["legacy"]["contrasts"]:
             for side in ("active", "suppressed"):
                 expected = m["legacy_native"][pair[side]]
                 legacy_errors.append(np.max(np.abs(np.asarray(expected) - pair[side + "_density"])))
         if legacy_errors and max(legacy_errors) > 2e-4:
             raise ValueError("Legacy 32-query span parity failed")
+    overlap = m.get("terminal_replay_overlap")
+    replay_pass = bool(
+        overlap
+        and np.isfinite(list(overlap.values())).all()
+        and max(overlap["k_relative_l2"], overlap["q_relative_l2"]) <= 0.02
+        and overlap["lse_max_abs"] <= 0.10
+    )
     return {
+        "replay_overlap_pass": replay_pass if overlap else None,
+        "runtime_parity_pass": bool(m.get("replay_generated_query_count", 0) == 0 or replay_pass),
         "max_legacy_span_abs_error": float(max(legacy_errors)) if legacy_errors else None,
         "key": m["key"],
         "max_native_probe_abs_error": max_probe,

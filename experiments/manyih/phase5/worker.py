@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -52,7 +53,7 @@ def traced(model, ids, steps):
     return out[0].outputs[0]
 
 
-def run(bundle, model_path, destination, volume_name, revision):
+def run(bundle, model_path, destination, volume_name, revision, recover_from=None):
     from importlib.metadata import version
 
     from nnsight.modeling.vllm import VLLM
@@ -103,15 +104,33 @@ def run(bundle, model_path, destination, volume_name, revision):
             json.dumps({"status": "incomplete", "key": row["key"], "commit": revision})
         )
         flush_mount()
-        select_capture(folder, len(prompt), False, row["span_records"])
-        result = traced(model, prompt, 5000)
-        ids = list(result.token_ids)
-        if not 0 < len(ids) <= 5000 or result.finish_reason not in {"length", "stop"}:
-            raise ValueError("Invalid response")
-        (folder / "completion.json").write_text(json.dumps({"ids": ids, "finish": result.finish_reason}))
-        flush_mount()
+        old = recover_from / row["key"] if recover_from is not None else None
+        if old is not None and old.exists():
+            if not (old / "completion.json").is_file():
+                raise RuntimeError("Prior attempt is ambiguous; do not generate again")
+            for file in list(old.glob("*.npy")) + [old / "completion.json"]:
+                shutil.copyfile(file, folder / file.name)
+            completed = json.loads((folder / "completion.json").read_bytes())
+            ids, finish = completed["ids"], completed["finish"]
+        else:
+            select_capture(folder, len(prompt), False, row["span_records"])
+            result = traced(model, prompt, 5000)
+            ids, finish = list(result.token_ids), result.finish_reason
+            if not 0 < len(ids) <= 5000 or finish not in {"length", "stop"}:
+                raise ValueError("Invalid response")
+            (folder / "completion.json").write_text(json.dumps({"ids": ids, "finish": finish}))
+            flush_mount()
         select_capture(folder, len(prompt), True, row["span_records"])
-        traced(model, prompt + ids, 1)  # teacher-forced final query; discard the prediction
+        try:
+            traced(model, prompt + ids, 1)  # teacher-forced final query; discard the prediction
+        except Exception as exc:
+            # Preserve the actual response and continue the frozen sample when only its
+            # forensic replay fails. Never silently substitute reconstructed data.
+            (folder / "replay-error.json").write_text(
+                json.dumps({"type": type(exc).__name__, "message": str(exc)[:800]})
+            )
+            flush_mount()
+            continue
         receipt = json.loads((folder / "capture-receipt.json").read_bytes())
         if receipt["generated_rows"] != len(ids):
             raise ValueError("Incomplete query capture")
@@ -123,7 +142,7 @@ def run(bundle, model_path, destination, volume_name, revision):
             task=row["task"],
             prompt_ids=prompt,
             generated_ids=ids,
-            finish=result.finish_reason,
+            finish=finish,
             close_id=close,
             special_ids=special,
             q_heads=16,
@@ -134,8 +153,9 @@ def run(bundle, model_path, destination, volume_name, revision):
             k_position_start=0,
             mask="dense_causal_unpadded",
             dtypes={"q": "bf16 little-endian bits", "k": "bf16 little-endian bits", "lse": "float32"},
-            terminal_query_source="same-ID prefill replay",
-            live_generated_query_count=len(ids) - 1,
+            terminal_query_source="live"
+            if receipt["live_generated_query_count"] == len(ids)
+            else "same-ID prefill replay",
             spans={s["style"]: s["primary"] for s in row["span_records"]},
             span_records=row["span_records"],
             conflicts=row["conflicts"],
@@ -157,5 +177,6 @@ if __name__ == "__main__":
         p.add_argument(name, type=Path)
     p.add_argument("volume_name")
     p.add_argument("revision")
+    p.add_argument("--recover-from", type=Path)
     a = p.parse_args()
-    run(a.bundle, a.model_path, a.destination, a.volume_name, a.revision)
+    run(a.bundle, a.model_path, a.destination, a.volume_name, a.revision, a.recover_from)

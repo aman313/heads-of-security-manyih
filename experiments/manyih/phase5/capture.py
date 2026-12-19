@@ -1,5 +1,6 @@
 """Copy post-RoPE Q/K and kernel LSE from a pinned NNceptor Paged reader."""
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -65,57 +66,122 @@ class Capture:
                 block = logical_keys(reader, idx, i, min(i + self.chunk_size, self.p))
                 self.parts["k"].append(write_chunk(self.folder, "k", i, block))
             return
-        if keys != self.p + self.n + 1 or (size != keys if replay else size != 1):
-            raise ValueError("Missing, repeated or out-of-order generated query")
-        last = start + size - 1
+        if replay:
+            return self.finish_replay(reader, online_probe, idx, start, size, keys)
+        if keys != self.p + self.n + 1 or size != 1:
+            raise ValueError(f"Live query position mismatch: keys={keys}, size={size}, observed={self.n}, P={self.p}")
+        self.append_row(reader, idx, start + size - 1, keys - 1, online_probe)
+
+    def append_row(self, reader, idx, physical, logical, probe):
+        self.append(
+            host_bf16(reader.q[physical]),
+            logical_keys(reader, idx, logical, logical + 1)[0],
+            reader.exported[:, physical].detach().cpu().numpy().copy(),
+            probe.detach().float().reshape(-1).cpu().numpy().copy(),
+        )
+
+    def restore(self):
+        # Only use the already-durable prefix of the exact saved token stream.
+        for name in self.parts:
+            end = 0
+            for f in sorted(self.folder.glob(name + "-*.npy")):
+                first = int(f.stem.split("-")[-1])
+                a = np.load(f, mmap_mode="r", allow_pickle=False)
+                if first != end:
+                    raise ValueError("Gap in retained chunks")
+                end += len(a)
+                self.parts[name].append(
+                    dict(file=f.name, start=first, stop=end, sha256=hashlib.sha256(f.read_bytes()).hexdigest())
+                )
+
+        def last(name):
+            return np.load(self.folder / self.parts[name][-1]["file"], allow_pickle=False)[-1]
+
+        self.n = self.parts["q"][-1]["stop"]
+        if self.parts["k"][-1]["stop"] != self.p + self.n or any(
+            self.parts[t][-1]["stop"] != self.n for t in ("probe", "lse")
+        ):
+            raise ValueError("Retained tensors do not cover the same prefix")
+        self.previous = last("q"), last("k"), last("lse")
+
+    def trim_unemitted(self, g):
+        # Synchronous output reconciliation can find an engine look-ahead query after
+        # a natural stop. Keep only coordinates corresponding to returned token IDs.
+        for name, parts in self.parts.items():
+            stop = g + self.p if name == "k" else g
+            kept = []
+            for part in parts:
+                if part["stop"] <= stop:
+                    kept.append(part)
+                elif part["start"] < stop:
+                    a = np.load(self.folder / part["file"], allow_pickle=False)
+                    kept.append(write_chunk(self.folder, "kept-" + name, part["start"], a[: stop - part["start"]]))
+            self.parts[name] = kept
+        self.n = g
+        self.previous = tuple(
+            np.load(self.folder / self.parts[name][-1]["file"], allow_pickle=False)[-1] for name in ("q", "k", "lse")
+        )
+
+    def finish_replay(self, reader, online_probe, idx, start, size, keys):
+        saved = json.loads((self.folder / "completion.json").read_bytes())
+        g = len(saved["ids"])
+        self.flush()
+        extra = max(0, self.n - g)
+        if extra:
+            self.trim_unemitted(g)
+        live_count = self.n
+        info = dict(
+            prompt=self.p, generated=g, live_count=live_count, replay_visible_keys=keys, replay_query_count=size
+        )
+        (self.folder / "replay-layout.json").write_text(json.dumps(info))
+        first = keys - size
+        if keys != self.p + g or self.n > g or first > self.p + self.n - 1:
+            raise ValueError(f"Replay cannot align to saved IDs and retained rows: {info}")
         errors = None
-        if replay and self.previous is not None:
-            # Compare the same logical position under live decode and full-prefix replay.
+        if self.previous is not None:
+            logical = self.p + self.n - 1
+            row = start + logical - first
             q0, k0, l0 = self.previous
-            rq = host_bf16(reader.q[last - 1])
-            rk = logical_keys(reader, idx, keys - 2, keys - 1)[0]
 
             def relative(a, b):
                 af = (a.astype(np.uint32) << 16).view(np.float32)
                 bf = (b.astype(np.uint32) << 16).view(np.float32)
                 return float(np.linalg.norm(af - bf) / max(np.linalg.norm(af), 1e-12))
 
-            errors = {
-                "q_relative_l2": relative(q0, rq),
-                "k_relative_l2": relative(k0, rk),
-                "lse_max_abs": float(np.max(np.abs(l0 - reader.exported[:, last - 1].detach().cpu().numpy()))),
-            }
-            if (
-                not all(np.isfinite(list(errors.values())))
-                or max(errors["q_relative_l2"], errors["k_relative_l2"]) > 0.02
-                or errors["lse_max_abs"] > 0.10
-            ):
-                raise ValueError(f"Terminal replay overlap failed: {errors}")
-        probe = online_probe.detach().float().reshape(-1).cpu().numpy().copy()
-        if probe.size != reader.q.shape[1]:
-            raise ValueError("Online probe must contain one probability per head")
-        self.append(
-            host_bf16(reader.q[last]),
-            logical_keys(reader, idx, keys - 1, keys)[0],
-            reader.exported[:, last].detach().cpu().numpy().copy(),
-            probe,
+            errors = dict(
+                q_relative_l2=relative(q0, host_bf16(reader.q[row])),
+                k_relative_l2=relative(k0, logical_keys(reader, idx, logical, logical + 1)[0]),
+                lse_max_abs=float(np.max(np.abs(l0 - reader.exported[:, row].detach().cpu().numpy()))),
+            )
+        # A replay is a separate computational path. Preserve evidence before
+        # classifying parity; a failed overlap must never be promoted to exact live data.
+        for j in range(self.n, g):
+            logical = self.p + j
+            physical = start + logical - first
+            if logical == keys - 1:
+                probe = online_probe
+            else:
+                _, _, _, _, heads, rows, cols = reader._axes({"query": logical - first, "key": 0})
+                probe = torch.exp(
+                    reader._scores(idx, start, size, keys, heads, rows, cols)
+                    - reader._lse(start, heads, rows).unsqueeze(-1)
+                )
+            self.append_row(reader, idx, physical, logical, probe)
+        self.flush()
+        receipt = dict(
+            chunks=self.parts,
+            generated_rows=self.n,
+            discarded_unemitted_queries=extra,
+            scale=self.scale,
+            live_generated_query_count=live_count,
+            replay_generated_query_count=g - live_count,
+            terminal_replay_overlap=errors,
+            probe_key_position=0,
+            legacy_native={name: np.mean(values, axis=0).tolist() for name, values in self.legacy_native.items()},
         )
-        if replay:
-            self.flush()
-            # Engine worker and parent process share a private volume mount.
-            receipt = {
-                "chunks": self.parts,
-                "generated_rows": self.n,
-                "scale": self.scale,
-                "terminal_replay_overlap": errors,
-                "legacy_native": {
-                    name: np.mean(values, axis=0).tolist() for name, values in self.legacy_native.items()
-                },
-                "probe_key_position": 0,
-            }
-            f = self.folder / "capture-receipt.tmp"
-            f.write_text(json.dumps(receipt, allow_nan=False))
-            f.rename(self.folder / "capture-receipt.json")
+        f = self.folder / "capture-receipt.tmp"
+        f.write_text(json.dumps(receipt, allow_nan=False))
+        f.rename(self.folder / "capture-receipt.json")
 
 
 _CURRENT = None
@@ -126,9 +192,9 @@ def observe(reader, online_probe, control):
     config = json.loads(Path(control).read_bytes())
     path = Path(config["folder"])
     if _CURRENT is None or _CURRENT.folder != path:
-        if config["replay"]:
-            raise RuntimeError("Replay requires the same live engine worker")
         _CURRENT = Capture(path, config["prompt_length"])
+        if config["replay"]:
+            _CURRENT.restore()
     if not config["replay"] and _CURRENT.parts["k"] and _CURRENT.n < 32:
         for name, columns in config["span_columns"].items():
             idx, start, size, keys, heads, rows, cols = reader._axes({"query": -1, "key": columns})
