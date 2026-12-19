@@ -1,0 +1,70 @@
+{
+  "seed": 20261219,
+  "frame": {
+    "geometry": [
+      41,
+      55,
+      60,
+      66,
+      112
+    ],
+    "tuples": [
+      13,
+      27,
+      37,
+      45,
+      52,
+      80,
+      94,
+      128,
+      140,
+      151,
+      157
+    ],
+    "text": [
+      49,
+      87,
+      89,
+      100,
+      164
+    ]
+  },
+  "dataset_sha256": "f478d769187ca85f1671224f9b549563c38ce33f495acdcd6c81ed7f448999dd",
+  "cases": [
+    {
+      "stratum": "geometry",
+      "row": 55,
+      "task": 17,
+      "prompt_tokens": 492,
+      "prompt_sha256": "a2f69f3f2bea4ee2d927cbddcc0c219a3e9aae8fea9b5bbdc3b3fd4a4c88f677"
+    },
+    {
+      "stratum": "tuples",
+      "row": 13,
+      "task": 273,
+      "prompt_tokens": 521,
+      "prompt_sha256": "b7f9a5aadb202067b694dfeb127d93820202e0abd33c4d6a38f74d15921bd5e2"
+    },
+    {
+      "stratum": "tuples",
+      "row": 27,
+      "task": 470,
+      "prompt_tokens": 490,
+      "prompt_sha256": "9ac9f20895736f255882501495579f8bf41348f384628d62d770c9d15491f757"
+    },
+    {
+      "stratum": "text",
+      "row": 87,
+      "task": 776,
+      "prompt_tokens": 553,
+      "prompt_sha256": "32a65a0371dfc905b766bed7e4456e28aa45f2ab0ec3aeef1a45d607f9cda9f1"
+    },
+    {
+      "stratum": "text",
+      "row": 100,
+      "task": 773,
+      "prompt_tokens": 551,
+      "prompt_sha256": "ba03355a607f46a329413d7e302c4addb7971c4cd0c23c47514e1fec5992f834"
+    }
+  ]
+}
