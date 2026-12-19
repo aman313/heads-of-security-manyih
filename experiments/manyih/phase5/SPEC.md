@@ -14,6 +14,14 @@ Use one private Modal volume. Save each request separately, under a unique immut
 
 Stream bounded position chunks; write a temporary chunk, checksum, rename, then commit a complete manifest after receipt validation. Never save the full attention matrix. Retain a distinct incomplete manifest if interrupted. Never count a missing terminal query as captured. In live decode, generated token j is consumed at logical position P+j and predicts j+1. The prompt's last query predicts token 0 and is excluded. A normal engine omits the query for the final sampled token. Collect that row by a labeled same-ID replay of the exact prefix if necessary, and record the replay origin and validate overlapping rows against the live path. Failure to establish alignment or numerical agreement leaves the capture unvalidated.
 
+### Storage estimate
+
+Let G be generated tokens and P prompt tokens. Per generated token, BF16 Q uses 8,192 bytes, FP32 LSE uses 64 bytes and one FP32 online probability probe per head uses 64 bytes. BF16 K uses 2,048 bytes per token across the full prompt and generation. The uncompressed tensor payload is **10,368 G + 2,048 P bytes**.
+
+The frozen prompt lengths are 492, 521, 490, 553 and 551, totaling 2,607. Five responses at the 5,000-token cap would use **264,539,136 bytes** (264.54 MB decimal or 252.28 MiB), about **53 MB per case**. An illustrative 2,529 generated tokens per rollout, based on clipping the earlier sample to 5,000, would give about **136 MB total**; that scenario is not a prediction of these five lengths.
+
+Budget approximately **300 MB for one clean five-case capture**. Report numeric tensor payload, NumPy headers and manifests separately. Weights, logs, incomplete chunks and temporary or recovery copies are outside that estimate; count them separately when reporting actual stored bytes.
+
 ## Offline metrics
 
 Use the prompt-supplied opening think marker. Split at the first actual generated closing marker. Use all ordinary generated token IDs, including whitespace, between delimiters as content; exclude every tokenizer special ID. For each response report first up to 32 reasoning-content queries, last up to 32 reasoning-content queries before a real close, and first up to 32 answer-content queries. Short windows report their actual length; first and last may overlap. No close means last reasoning and first answer are unavailable. A close with no answer content leaves answer unavailable. Separate legacy positions 0 through min(31,G-2), without phase filtering. Zero-based generated positions always identify consumed tokens.
