@@ -64,3 +64,9 @@ The five frozen responses ended naturally after 8,569 generated tokens in total.
 The final case directories occupied 94,491,666 bytes. Their referenced numeric tensors account for 94,182,528 bytes, NumPy headers for 38,272 bytes and the five manifests for 162,513 bytes. The interrupted-stage copy occupied a further 7,650,053 bytes. These measurements exclude weights and separately retained accounting and analysis files.
 
 **Closed.** The terminal receipts cover 92.6 and 443.5 seconds respectively. Their combined elapsed-time allocation estimate is USD 0.5525, with a conservative combined all-in bound of USD 1.6762. The billing report had no pilot-tagged posting at reconciliation. Both workers were terminal, and a subsequent provider inventory showed zero active sandboxes, containers and app tasks. The earlier controller remained paused. The two failed windows are excluded from analysis; the pilot ends here.
+
+## Follow-up: patched live-capture validation
+
+The recorder now flushes the final partial live chunk before any replay. With replay disabled, all five frozen cases stopped naturally, all 8,569 live query rows reloaded, and all 15 phase windows passed CPU reconstruction checks. The emitted token IDs matched the earlier pilot for all five cases. Row 55 retained the 44-row tail that the previous recorder failed to persist. The maximum absolute errors against live probes were 6.85e-7 for the single-key check and 3.99e-7 for an instruction-span check, versus a 2e-4 tolerance. All 304 chunk checksums passed.
+
+This validates the patched capture path on the frozen pilot, not a population effect. The historical replay-derived windows remain excluded from the original analysis. No larger run was launched.
