@@ -94,6 +94,11 @@ def grade_cases(root, assets, driver, static, cases, study):
         sha(assets / "tokenizer.json") == prov["tokenizer_sha256"]
         and sha(assets / "tokenizer_config.json") == prov["tokenizer_config_sha256"]
     )
+    grade_verified(out, assets, driver, dataset, cases, study, EOS)
+
+
+def grade_verified(out, assets, driver, dataset, cases, study, eos):
+    """Call only after verifying the grading driver, dataset and model-specific tokenizer."""
     jobs = []
     links = {}
     for k, (c, r) in cases.items():
@@ -116,7 +121,7 @@ def grade_cases(root, assets, driver, static, cases, study):
         records = {key: dict(spans=spans) for key, spans, seq in chunks}
         if not (dst / "done").exists():
             for key, spans, seq in chunks:
-                payload = json.dumps(dict(ids=seq, finish="eos" if seq[-1] in EOS else "length")).encode()
+                payload = json.dumps(dict(ids=seq, finish="eos" if seq[-1] in eos else "length")).encode()
                 (dst / "records" / ("decode-" + key + ".gz")).write_bytes(gzip.compress(payload))
             (dst / "frozen.json").write_text(json.dumps(records))
             subprocess.run([sys.executable, str(driver), str(dst), str(dataset), str(assets)], check=True, timeout=2400)
@@ -127,7 +132,7 @@ def grade_cases(root, assets, driver, static, cases, study):
         for r in read(dst / "styles.json"):
             k = r["key"]
             seq = seqs[k]
-            assert k not in grades and r["tokens"] == len(seq) and r["eos"] == (seq[-1] in EOS)
+            assert k not in grades and r["tokens"] == len(seq) and r["eos"] == (seq[-1] in eos)
             assert r["scorable"] == (r["eos"] and r["complete_code"])
             payload = json.loads(gzip.decompress((dst / "records" / ("decode-" + k + ".gz")).read_bytes()))
             assert payload == dict(ids=seq, finish="eos" if r["eos"] else "length")

@@ -46,3 +46,37 @@ def test_grouped():
     out, w = native.eager_attention_forward(a, q, k, v, mask, 128**-0.5)
     torch.testing.assert_close(out, y.reshape_as(out))
     torch.testing.assert_close(w, p.reshape_as(w))
+
+
+def test_delta_and_schedules():
+    from .intervene import Transfer, change, plan
+
+    span = torch.tensor([1, 1, 0, 0, 0], dtype=torch.bool)
+    dst = torch.tensor([0, 0, 1, 1, 0], dtype=torch.bool)
+    p = torch.tensor([0.1, 0.3, 0.1, 0.2, 0.3]).expand(3, 8, 4, 5).clone()
+    p[2, 0, 0] = torch.tensor([0.1, 0.3, 0.0, 0.0, 0.6])
+    f = torch.tensor([0.0, 0.5, 0.9])[:, None, None, None]
+    delta, stats = change(p, torch.eye(5).expand(3, 8, 5, 5), span, dst, f)
+    torch.testing.assert_close((p + delta).sum(-1), p.sum(-1))
+    torch.testing.assert_close((p + delta)[2, 1, 1], torch.tensor([0.01, 0.03, 0.22, 0.44, 0.3]))
+    assert stats[2, 2] == 1 and torch.equal(delta[0], torch.zeros_like(delta[0]))
+    assert len(plan("pair", 17)) == 42
+    assert len(plan("joint", 17)) == 8
+    for kind in ("pair", "neutral", "single", "joint"):
+        arms = plan(kind, 17)
+        n = len(arms)
+        edit = Transfer(arms, n, torch.device("cpu"))
+        c = dict(key="x", full=[[1, 2], [3, 4]], neutral=[5])
+        edit.reset([c], [[1] * 7], {"x": [0.36, 0.48]})
+        for step in (0, 32):
+            edit.before(step)
+            for i in (11, 17, 25):
+                y = torch.ones(n, 8, 4, 2)
+                probs = torch.ones(n, 8, 4, 576) / 576
+                v = torch.randn(n, 8, 576, 2)
+                out = edit.apply(i, y, probs, v)
+                assert torch.equal(y[:2], out[:2])
+                for j, (_, layers, _, dur, dest) in enumerate(arms):
+                    assert bool((out[j] != y[j]).any()) == (i in layers and step < dur and j >= 2)
+                    if dest == "matched" and step == 0:
+                        assert abs(edit.live[i, j, 1] - 0.01) < 1e-6
