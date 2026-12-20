@@ -1,0 +1,19 @@
+# E2 · Which layer tracks and changes a style choice?
+
+The discovery set comprises the original 100 ManyIH tasks from E1. The independent task set comprises **all 98** remaining eligible rows in the frozen sampling frame. No new sampling by answer, difficulty or length. The 98 had earlier hosted exposure. They are disjoint tasks from the same benchmark, not a test of new task templates. Freeze the discovery nomination before analyzing validation outcomes.
+
+## Association
+
+Replay the original saved vLLM token IDs under pinned Qwen3.5-9B, native eager BF16. Generate one fresh unmodified greedy trajectory per validation task with that eager backend. In each case replay the fixed sequence unpadded, stopping after the latest required query. Compare replay and live L11 on discovery. A replay measures attention on fixed text and may differ numerically from live decoding.
+
+Read conventional softmax layers 3, 7, 11, 15, 19, 23, 27 and 31, indexed from zero. Use the first 32 reasoning queries, last 32 before an observed thinking close, and first 32 answer queries, taking available ordinary tokens only. The query is the consumed token. Require all three windows for matched associations. Compute higher minus lower attention averaged over each instruction's primary tokens, heads and queries. Pearson r with higher-only = 1 and lower-only = 0 weights each exclusive choice equally. Report all directly graded conflicts, the first targeted conflict only, and a sensitivity with that pair's full tagged spans.
+
+Nominate the largest **signed** late-reasoning all-conflict r, breaking ties by lower layer index. No tuning on targeted outcomes, answer-window results or causal results. Validation asks whether r remains positive and improves over L11. If L11 wins, only test its sign. Use paired 10,000-draw task bootstrap intervals, stratified by earlier exposure, seed 20261219. Keep an entire task together. Report undefined draws. Discovery ranks and other phase comparisons are exploratory.
+
+## Intervention
+
+At the same natural close for each task, branch into unedited, zero-dose through every hook, and eight pairs of edited arms. Use an identical cached prefix and run free greedy answer decoding through EOS or a total 5,000 generated tokens including reasoning. A missing handoff remains in every denominator as a nonresponse. This fixes reasoning across arms to isolate answer-time effects. It does not reproduce E1 continuous reasoning edits.
+
+In each edited arm, apply a single layer at every prediction from consumption of the close onward, across all 16 heads. Move half of the attention mass on the first conflict's higher-ranked tagged span proportionately to either the lower-ranked tagged span or the 11 inter-instruction newline tokens. Skip a head with zero donor or recipient mass. Newlines control for removing attention from the donor but may have an effect of their own. Match the fractional dose, not the absolute mass, which depends on layer and trajectory. Log achieved mass, skipped heads and numeric errors. Verify unedited versus zero token equality.
+
+Primary causal endpoint is the paired change in lower-only rate on the first conflict versus the same-layer newline arm, over **all assigned tasks**. Show gains and losses, direct higher-only to lower-only switches, reverse switches, changes versus unedited, usable EOS answers and totals for missing outcomes. Use the frozen isolated grader. Require a complete usable EOS answer for an exclusive causal outcome. Compare the nominated layer on independent tasks using an exact two-sided paired sign test over discordances. Other layer comparisons are exploratory with Holm correction across eight within each split. Keep association and causation distinct. A null result here cannot rule out an earlier reasoning effect.

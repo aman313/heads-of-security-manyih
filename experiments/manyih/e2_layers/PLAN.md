@@ -1,0 +1,7 @@
+# E2 execution plan
+
+1. Verify original bundle, trajectory hashes, phase indices, first conflict and disjoint row and task IDs. Derive the newline mask from token offsets. Freeze both input hashes and experiment source in a local commit.
+2. Check CPU fixtures for grouped attention edits, zero dose, conservation, zero recipient, padded positions and the measurement formula. Check GPU price, campaign ledger, paused controller, idle inventory and model snapshot. Bound two concurrent one-H100 workers to 3,600 seconds each, reserve overhead and retain the campaign buffer. No automatic retries.
+3. One worker per split. Generate validation trajectories without intervention. Replay trajectories in eager mode on both splits. Cache the shared prefix, duplicate it for all arms, and decode with identical greedy rules. Persist compact records and integrity receipts. Close workers and reconcile costs even on failure.
+4. Deduplicate identical same-task answer IDs and finishes for grading. Never execute generated code on the host. Use the pinned offline runsc grader and restore each arm by key. Compare the replay with live L11 and lock the discovery nomination before inspecting validation scores.
+5. Publish an aggregate report and tables with denominators, rank uncertainty, matched contrasts, controls, validation and limitations. Record deviations and timing. Keep generated answers, private runtime details and all credentials out of artifacts.
