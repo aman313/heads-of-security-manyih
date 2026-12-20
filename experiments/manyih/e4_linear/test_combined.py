@@ -82,3 +82,65 @@ def test_signed_transition():
         ref, state = run(signed, i + 1)
         torch.testing.assert_close(z, ref[:, -1])
         torch.testing.assert_close(diff, state)
+
+
+def test_matched_statistics():
+    from .summarize import HIGH, LOW, contrast, exact, holm
+
+    assert exact(0, 0) == exact(2, 2) == 1
+    assert exact(4, 0) == exact(0, 4) == 0.125
+    assert holm(dict(a=0.03, b=0.05)) == dict(a=0.06, b=0.06)
+    rows = [
+        dict(cohort="a", B=HIGH, R=HIGH, F=LOW, J=LOW),
+        dict(cohort="a", B=LOW, R=HIGH, F=HIGH, J="missing"),
+        dict(cohort="b", B=HIGH, R=HIGH, F=HIGH, J="missing"),
+        dict(cohort="b", B=HIGH, R=HIGH, F=HIGH, J=LOW),
+    ]
+    for row in rows:
+        row["Z"] = row["B"]
+    result = contrast(rows)
+    assert result["B"]["up"] == 2 and result["B"]["down"] == 1
+    assert result["B"]["transitions"][HIGH] == {LOW: 2, "missing": 1}
+    assert result["B"]["pp"] == 25 and result["interaction"]["pp"] == 50
+
+
+def test_fp64_decomposition():
+    """Compare masked transitions with independently reweighted writes and a one-time state edit."""
+    rng = torch.Generator().manual_seed(73)
+    dtype = torch.float64
+    k = torch.nn.functional.normalize(torch.randn(24, 5, generator=rng, dtype=dtype), dim=-1)
+    k[1] = k[0]
+    q = torch.randn(24, 5, generator=rng, dtype=dtype)
+    v = torch.randn(24, 8, generator=rng, dtype=dtype)
+    v[4] = 0
+    alpha = torch.rand(24, generator=rng, dtype=dtype)
+    alpha[-2] = 1e-12
+    beta = torch.rand(24, generator=rng, dtype=dtype)
+    groups = [0, 1, 0, 2, 2, 1] + [2] * 18
+    parts = torch.zeros(3, 8, 5, dtype=dtype)
+    base = torch.zeros(8, 5, dtype=dtype)
+    weighted = base.clone()
+    gains = (0.5, 1.5, 1)
+
+    def match(a, b):
+        assert (a - b).norm() <= 1e-9 * max(1, b.norm())
+
+    for t, group in enumerate(groups):
+
+        def step(s, w):
+            decayed = alpha[t] * s
+            return decayed + beta[t] * torch.outer(w * v[t] - decayed @ k[t], k[t])
+
+        base = step(base, 1)
+        weighted = step(weighted, gains[group])
+        parts = parts @ (alpha[t] * (torch.eye(5, dtype=dtype) - beta[t] * torch.outer(k[t], k[t])))
+        parts[group] += beta[t] * torch.outer(v[t], k[t])
+        match(parts.sum(0), base)
+        edit = 0.5 * (parts[1] - parts[0])
+        match(base @ q[t] + edit @ q[t], weighted @ q[t])
+        if t == 6:
+            once = base + edit
+        if t > 6:
+            once = step(once, 1)
+        if t >= 6:
+            match(once, weighted)

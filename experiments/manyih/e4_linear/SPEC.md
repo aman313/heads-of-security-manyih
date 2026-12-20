@@ -2,7 +2,7 @@
 
 **Research question.** How much of each conflicting instruction's original write survives in a Gated DeltaNet head, how much does a later query retrieve, and does changing that read alter the generated Python style?
 
-**Status.** Proposed experiment, 20 December 2026. This document freezes the design. No E4 model runs have started.
+**Status.** Original proposal of 20 December 2026. The [combined screen](COMBINED.md) proceeds directly to an amended E4.4 with layers 11–31. The other proposed stages remain separate.
 
 ## 01 · Study design
 
