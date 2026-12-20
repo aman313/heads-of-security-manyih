@@ -10,7 +10,7 @@ from .engine import CLOSE, EOS, LAYERS, load, read, save, sha, windows
 from .grade import collect
 
 
-def analyse(root, stage, split):
+def analyse(root, stage, split, corrected=False):
     if split == "valid":
         assert (root / "nomination.json").is_file()
     data = collect(root, stage, split)
@@ -18,6 +18,7 @@ def analyse(root, stage, split):
     assert set(data) == scores.keys()
     _, special = load(root, split + "0")
     cases = [c for c, r in data.values()]
+    aligned = collect(root, "fixedD" if split == "discover" else "fixedV", split) if corrected else {}
     w = weights(cases)
     matches = []
     usable = 0
@@ -33,6 +34,9 @@ def analyse(root, stage, split):
         a = np.array(obs["heads"])[:, [obs["phase_order"].index(p) for p in PHASES]].transpose(1, 0, 2, 3)
         assert a.shape == (3, 36, 32, 14) and np.isfinite(a).all()
         assert np.allclose(a.mean(axis=2), np.array(obs["density"]).transpose(1, 0, 2), atol=1e-7)
+        if corrected:
+            assert seq[:2] == [151667, 198] and min(win["last_reasoning"]) > 34
+            a[0] = np.array(aligned[k][1]["early"])
         idx = {s["style"]: j for j, s in enumerate(c["span_records"])}
         for e, (hi, lo, y) in enumerate(score["choices"]):
             assert c["conflicts"][e] == dict(active=hi, suppressed=lo)
@@ -113,8 +117,9 @@ def analyse(root, stage, split):
             "L11",
             np.round(r[:, 11], 3),
         )
-    table(root / stage / "correlations.csv", rows)
-    table(root / stage / "heads.csv", heads)
+    name = "aligned-" if corrected else ""
+    table(root / stage / (name + "correlations.csv"), rows)
+    table(root / stage / (name + "heads.csv"), heads)
     print("usable", usable, "of", len(cases))
 
 

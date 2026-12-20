@@ -15,3 +15,11 @@ Apply higher-to-lower transfer to the first direct conflict. Keep all assigned t
 - Compare lower-only indicators on matched tasks with two-sided exact discordant-pair tests and 95% paired task bootstrap intervals. Correct the layer sweep for multiplicity. Report both switches and lost answers. Interpret discovery screens as exploratory. The difference between checkpoints cannot isolate architecture from training, tokenizer or decoding effects.
 
 Use native Qwen3 projections, normalization and rotary embeddings. Use PyTorch SDPA for causal prefill and replay, and grouped single-query attention with a static KV cache for decoding. Record phase-specific results and all deviations. Keep raw generations and private execution records outside Git.
+
+## First-window alignment and development controls
+
+For the early reasoning result, retain the original emitted-token window as a sensitivity check and separately replay the first 32 tokens after the emitted opening marker and newline. Those two tokens belonged to the prompt in the older experiments. No late-reasoning window or nomination changes. The discovery nomination was layer 9. Both 9 and 11 enter the single-layer study.
+
+The separate E1 pilot uses the original ten color-conflict prompts and two compatible controls. At layer 11 compare one prediction on the color words, 32 predictions on the color words, and 32 on the full instruction sentences. Start with the first prediction after the reasoning close. Repeat baseline, zero, aligned, reversed and catalog-word sham at 25%, respecting the E1 capacity limit for the aligned and sham arms. Use the original strict JSON grader. Record whether a 512-token cap would have left any answer budget. Keep this pilot separate from Python results.
+
+The joint comparison includes a replay of the single-layer 11 dose. The matched policy uses the previously frozen single-run transfer trace, one thirty-sixth at each layer subject to local capacity. Use the recorded task-mean amount for extrapolated steps. Report relative deviation on shared steps separately from any extrapolation. The original E3 adequacy rule requires at most 5% aggregate relative error and at least 90 tasks meeting the same tolerance.
