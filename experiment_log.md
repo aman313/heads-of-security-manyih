@@ -1,6 +1,6 @@
 # ManyIH experiment log
 
-**What we know so far.** Layer 11 had the strongest late-reasoning association with instruction choice in both samples. Editing one layer at a time during the answer changed zero targeted choices. Editing all eight throughout generation produced two switches in a selected 26-task screen. With fresh controls and edits from layer 11 onward, combined full and linear steering produced nine lower-only answers versus two at baseline. Full-only steering produced eight. The additional effect of linear steering remains uncertain.
+**What we know so far.** Layer 11 had the strongest late-reasoning association with instruction choice in both samples. Editing one layer at a time during the answer changed zero targeted choices. Editing all eight throughout generation produced two switches in a selected 26-task screen. With fresh controls and edits from layer 11 onward, combined full and linear steering produced nine lower-only answers versus two at baseline. Full-only steering produced eight. The additional effect of linear steering remains uncertain. In the matched eight-layer comparison, 50% and 90% transfer each produced 14 lower-only answers versus four at baseline.
 
 | Study | Question | Status | Evidence |
 |---|---|---|---|
@@ -9,6 +9,7 @@
 | [E2](experiments/manyih/e2_layers/) | Did we choose the right layer? | Eight-layer comparison complete | [Results](experiments/manyih/e2_layers/RESULTS.md) · [Aggregate tables](experiments/manyih/e2_layers/results/) |
 | [E3](experiments/manyih/e3_joint/) | What happens when all eight layers change together? | Joint arm only, 26 tasks | [Amendment](experiments/manyih/e3_joint/FIRST.md) · [Results](experiments/manyih/e3_joint/FIRST_RESULTS.md) |
 | [E4](experiments/manyih/e4_linear/) | Does adding linear read steering help? | Five matched conditions, 100 tasks | [Equations](experiments/manyih/e4_linear/SPEC.md) · [Combined screen](experiments/manyih/e4_linear/RESULTS.md) |
+| [E5](experiments/manyih/e5_full90/) | Does 90% transfer beat 50% across all eight full layers? | Four matched conditions, 100 tasks | [Plan](experiments/manyih/e5_full90/PLAN.md) · [Results](experiments/manyih/e5_full90/RESULTS.md) |
 
 ## Reading the results
 
@@ -71,12 +72,18 @@ The [combined experiment](experiments/manyih/e4_linear/COMBINED.md) moved 50% of
 
 Full-only steering produced eight lower-only answers and linear-only steering produced three. The combined advantage over full-only was +1 point (95% interval −4 to +6). The linear edit changed each targeted read, with a mean normalized change of 0.083% in the combined run. [The matched results](experiments/manyih/e4_linear/RESULTS.md) support a combined effect against baseline on this discovery set. They leave the incremental benefit of the linear edit unresolved.
 
+## E5 · Raise transfer to 90% across all eight full layers
+
+The [matched dose experiment](experiments/manyih/e5_full90/RESULTS.md) added full layers 3 and 7 back to the six full layers in E4 and left linear layers untouched. Both 50% and 90% transfer produced **14 lower-only answers out of 100** versus four at the fresh baseline. The 90% difference from baseline was +10 points (95% interval +5 to +16, Holm p = 0.00391). Raising transfer from 50% to 90% gained seven lower-only outcomes and lost seven (difference 0 points, interval −7 to +7).
+
+Each dose switched three of 28 fresh higher-only tasks directly. At 50% these were tasks 65, 106 and 257. At 90% they were 106, 629 and 759. All switched answers passed functional tests. At 90%, 66 programs were usable and 54 passed functional tests, compared with 61 and 50 at 50% and 64 and 54 at baseline. Only the matched comparisons isolate the change in dose.
+
 ## Verification and provenance
 
-The original experiment directories retain their detailed protocols. Short source hashes in the run records identify the original research checkouts. This branch combines reviewed snapshots and omits personal account records, raw E1–E4 generations and model caches. Replaying model runs requires the pinned assets and original inputs. The E2 aggregate tables can be read directly.
+The original experiment directories retain their detailed protocols. Short source hashes in the run records identify the original research checkouts. This branch combines reviewed snapshots and omits personal account records, raw E1–E5 generations and model caches. Replaying model runs requires the pinned assets and original inputs. The E2 aggregate tables can be read directly.
 
 Run the CPU tests from the repository root in an environment with the experiment dependencies installed.
 
 ```sh
-python -m pytest -q experiments/manyih/phase5 experiments/manyih/e1_handoff experiments/manyih/e2_layers experiments/manyih/e3_joint experiments/manyih/e4_linear
+python -m pytest -q experiments/manyih/phase5 experiments/manyih/e1_handoff experiments/manyih/e2_layers experiments/manyih/e3_joint experiments/manyih/e4_linear experiments/manyih/e5_full90
 ```

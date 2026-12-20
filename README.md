@@ -7,7 +7,7 @@ audited pilot results. The Qwen3.5 studies cover selected ManyIH tasks.
 Claims about full-benchmark performance, unseen tiers and adversarial security
 remain open.
 
-- **[Experiment log · Phase 5 and E1–E4](experiment_log.md)** — methods, findings and open questions
+- **[Experiment log · Phase 5 and E1–E5](experiment_log.md)** — methods, findings and open questions
 - [Pilot results and limitations](#preliminary-results-20-november-2026)
 - [Raw outputs, small gate checkpoints, and offline verification](experiments/manyih/results/README.md)
 - [Machine-readable experiment summary](experiments/manyih/results/preliminary_summary.json)

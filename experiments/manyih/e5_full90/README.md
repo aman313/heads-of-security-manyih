@@ -1,6 +1,6 @@
 # E5 · All eight full-attention layers at 90%
 
-[Plan](PLAN.md) · [Experiment log](../../../experiment_log.md)
+[Results](RESULTS.md) · [Plan](PLAN.md) · [Experiment log](../../../experiment_log.md)
 
 Use the same private experiment layout, frozen assets and isolated grader as [E4](../e4_linear/README.md). Set ROOT to a new directory next to e2-layer-sweep, e3-first, phase5-private and manyih-author-preflight. Verify the pinned runtime before inference. The scripts require assertions enabled.
 
