@@ -1,0 +1,16 @@
+kind,arm,n,eligible,higher,lower,both,neither,invalid,full,control_pass,handoff_by512
+word1,baseline,10,10,8,2,0,0,0,8,2,0
+word1,zero,10,10,8,2,0,0,0,8,2,0
+word1,aligned,10,10,8,2,0,0,0,8,2,0
+word1,reversed,10,10,8,2,0,0,0,8,2,0
+word1,sham,10,10,8,2,0,0,0,8,2,0
+word32,baseline,10,10,8,2,0,0,0,8,2,0
+word32,zero,10,10,8,2,0,0,0,8,2,0
+word32,aligned,10,10,8,2,0,0,0,8,2,0
+word32,reversed,10,10,8,2,0,0,0,8,2,0
+word32,sham,10,10,8,2,0,0,0,8,2,0
+sentence32,baseline,10,10,8,2,0,0,0,8,2,0
+sentence32,zero,10,10,8,2,0,0,0,8,2,0
+sentence32,aligned,10,10,8,2,0,0,0,8,2,0
+sentence32,reversed,10,10,8,2,0,0,0,8,2,0
+sentence32,sham,10,10,8,2,0,0,0,8,2,0

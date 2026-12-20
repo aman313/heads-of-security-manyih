@@ -1,6 +1,6 @@
 # ManyIH experiment log
 
-**What we know so far.** Layer 11 had the strongest late-reasoning association with instruction choice in both samples. Editing one layer at a time during the answer changed zero targeted choices. Editing all eight throughout generation produced two switches in a selected 26-task screen. With fresh controls and edits from layer 11 onward, combined full and linear steering produced nine lower-only answers versus two at baseline. Full-only steering produced eight. The additional effect of linear steering remains uncertain. In the matched eight-layer comparison, 50% and 90% transfer each produced 14 lower-only answers versus four at baseline.
+**What we know so far.** Layer 11 had the strongest late-reasoning association with instruction choice in both samples. Editing one layer at a time during the answer changed zero targeted choices. Editing all eight throughout generation produced two switches in a selected 26-task screen. With fresh controls and edits from layer 11 onward, combined full and linear steering produced nine lower-only answers versus two at baseline. Full-only steering produced eight. The additional effect of linear steering remains uncertain. In the matched eight-layer comparison, 50% and 90% transfer each produced 14 lower-only answers versus four at baseline. On Qwen3-8B, all-layer 90% transfer flipped none of 15 higher-only baseline choices. Three single-layer switches all involved variable-name length.
 
 | Study | Question | Status | Evidence |
 |---|---|---|---|
@@ -10,10 +10,11 @@
 | [E3](experiments/manyih/e3_joint/) | What happens when all eight layers change together? | Joint arm only, 26 tasks | [Amendment](experiments/manyih/e3_joint/FIRST.md) · [Results](experiments/manyih/e3_joint/FIRST_RESULTS.md) |
 | [E4](experiments/manyih/e4_linear/) | Does adding linear read steering help? | Five matched conditions, 100 tasks | [Equations](experiments/manyih/e4_linear/SPEC.md) · [Combined screen](experiments/manyih/e4_linear/RESULTS.md) |
 | [E5](experiments/manyih/e5_full90/) | Does 90% transfer beat 50% across all eight full layers? | Four matched conditions, 100 tasks | [Plan](experiments/manyih/e5_full90/PLAN.md) · [Results](experiments/manyih/e5_full90/RESULTS.md) |
+| [E6](experiments/manyih/e6_qwen3/) | Does a full-attention checkpoint give clearer results? | 198 tasks plus an independent color pilot | [Protocol](experiments/manyih/e6_qwen3/PLAN.md) · [Results](experiments/manyih/e6_qwen3/RESULTS.md) · [Tables](experiments/manyih/e6_qwen3/results/) |
 
 ## Reading the results
 
-The earlier [GPT-OSS routing pilot](experiments/manyih/results/README.md) trained gates on synthetic JSON tasks. The studies below use Qwen3.5-9B. They examine attention during inference on formatting exercises and Python style conflicts. The two model families have different tasks and baselines.
+The earlier [GPT-OSS routing pilot](experiments/manyih/results/README.md) trained gates on synthetic JSON tasks. Phase 5 and E1–E5 use Qwen3.5-9B. E6 uses unadapted Qwen3-8B. They examine attention during inference on formatting exercises and Python style conflicts. The two model families have different tasks and baselines.
 
 For the Python experiments, the target is the first direct conflict in each task's frozen list. **Higher-only** and **lower-only** mean that a usable answer followed exactly one of the two instructions. A cutoff, a syntax error or a choice of neither style cannot count as a direct switch. A usable program may still fail functional tests.
 
@@ -78,12 +79,20 @@ The [matched dose experiment](experiments/manyih/e5_full90/RESULTS.md) added ful
 
 Each dose switched three of 28 fresh higher-only tasks directly. At 50% these were tasks 65, 106 and 257. At 90% they were 106, 629 and 759. All switched answers passed functional tests. At 90%, 66 programs were usable and 54 passed functional tests, compared with 61 and 50 at 50% and 64 and 54 at baseline. Only the matched comparisons isolate the change in dose.
 
+## E6 · Repeat the study on Qwen3-8B
+
+The [full-attention replication](experiments/manyih/e6_qwen3/RESULTS.md) kept the same Python prompts and compared all 36 layers. Layer 9 ranked first on late reasoning in discovery (r = +0.224 across 125 exclusive choices from 34 tasks). On validation its correlation fell to +0.108 (95% task bootstrap interval −0.158 to +0.343), with layer 14 ranking first. The 5,000-token budget allowed 80 of 198 tasks to reach the answer. No answer-only layer edit produced an additional lower-only choice on either sample.
+
+In the matched 100-task full-generation comparison, all-layer 50% and 90% steering produced eight and nine lower-only outcomes versus five at baseline. Of the 15 fresh higher-only tasks, one switched under 50% and none under 90%. Layer 11 alone at 50% switched three. These three tasks all favored shorter variable names under the edit and passed functional tests. The overall lower-only comparison at that layer was six versus five. No causal comparison established a reliable improvement.
+
+The older model and the hybrid model differ in several ways. Comparing them does not identify a causal effect of mixing attention types. The separate 12-prompt color pilot showed no changes in label choice.
+
 ## Verification and provenance
 
-The original experiment directories retain their detailed protocols. Short source hashes in the run records identify the original research checkouts. This branch combines reviewed snapshots and omits personal account records, raw E1–E5 generations and model caches. Replaying model runs requires the pinned assets and original inputs. The E2 aggregate tables can be read directly.
+The original experiment directories retain their detailed protocols. Short source hashes in the run records identify the original research checkouts. This branch combines reviewed snapshots and omits personal account records, raw E1–E6 generations and model caches. Replaying model runs requires the pinned assets and original inputs. The E2 aggregate tables can be read directly.
 
 Run the CPU tests from the repository root in an environment with the experiment dependencies installed.
 
 ```sh
-python -m pytest -q experiments/manyih/phase5 experiments/manyih/e1_handoff experiments/manyih/e2_layers experiments/manyih/e3_joint experiments/manyih/e4_linear experiments/manyih/e5_full90
+python -m pytest -q experiments/manyih/phase5 experiments/manyih/e1_handoff experiments/manyih/e2_layers experiments/manyih/e3_joint experiments/manyih/e4_linear experiments/manyih/e5_full90 experiments/manyih/e6_qwen3
 ```
