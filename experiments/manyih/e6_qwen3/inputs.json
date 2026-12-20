@@ -1,0 +1,22 @@
+{
+  "discover0": {
+    "sha": "ad3bad2681e97bf0ae45958122c0f0555c33cd0cd6d523289c6f7e47ff096d21",
+    "n": 50,
+    "max_prompt": 550
+  },
+  "discover1": {
+    "sha": "405ee5e8aad0b29b5d8640d3efd5126b0f624f69dda95c98a8fa5261fa8d7bc3",
+    "n": 50,
+    "max_prompt": 567
+  },
+  "valid0": {
+    "sha": "f872c3f5d10456d15d7938b053707fb70addb3ae350085dc01bd534d62341515",
+    "n": 49,
+    "max_prompt": 552
+  },
+  "valid1": {
+    "sha": "3d9bbaa7e4d162a2b77ee74765bf8e0cdbbd21462e710d46348819d33f829097",
+    "n": 49,
+    "max_prompt": 548
+  }
+}
