@@ -70,9 +70,9 @@ def contrast(rows):
     return out
 
 
-def table(rows):
+def table(rows, arms=ARMS):
     out = {"n": len(rows)}
-    for a in ARMS:
+    for a in arms:
         v = dict(Counter(r[a] for r in rows))
         for field in ["eos", "usable", "test", "style", "overall", "close", "equal_B", "equal_F", "multi_close"]:
             v[field] = sum(r[a + "_" + field] for r in rows)
@@ -120,8 +120,7 @@ def layer_audit(cases):
     return sorted(rows, key=lambda x: (x["arm"], x["phase"], x["layer"]))
 
 
-def main(root, assets):
-    cases = validate(root, assets)
+def task_rows(root, cases, arms):
     scores = read(root / "grade/scores.json")
     assert scores.keys() == cases.keys()
     rows = []
@@ -134,7 +133,7 @@ def main(root, assets):
             lower=c["conflicts"][0]["suppressed"],
         )
         assert scores[k]["B"] == scores[k]["Z"]
-        for a in ARMS:
+        for a in arms:
             score = scores[k][a]
             seq = r["answers"][a]
             h, low, label = score["choices"][0]
@@ -151,6 +150,12 @@ def main(root, assets):
             )
             row.update({a + "_" + f: v for f, v in fields.items()})
         rows.append(row)
+    return rows
+
+
+def main(root, assets):
+    cases = validate(root, assets)
+    rows = task_rows(root, cases, ARMS)
     write(root / "E4-tasks.csv", rows)
     audit = layer_audit(cases)
     write(root / "E4-layers.csv", audit)

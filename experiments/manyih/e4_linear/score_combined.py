@@ -48,7 +48,7 @@ def audit(c, r, scan):
     assert r["full"]["B"] == r["full"]["Z"] and r["linear"]["B"] == r["linear"]["Z"]
 
 
-def validate(root, assets):
+def validate(root, assets, audit_record=audit):
     s = root.parent
     e2 = s / "e2-layer-sweep/input-discover.json"
     e3 = s / "e3-first/input-joint.json"
@@ -69,7 +69,7 @@ def validate(root, assets):
             p = folder / (k + ".json")
             assert sha(p) == m["hashes"][k]
             r = read(p)
-            audit(c, r, j < 25)
+            audit_record(c, r, j < 25)
             c.update(cohort=ref["cohort"], archived=k in subset)
             data[k] = c, r
     assert len(data) == len({c["task"] for c, r in data.values()}) == 100 and subset <= data.keys()
@@ -78,7 +78,10 @@ def validate(root, assets):
 
 
 def main(root, assets, driver, static):
-    cases = validate(root, assets)
+    grade_cases(root, assets, driver, static, validate(root, assets), "e4")
+
+
+def grade_cases(root, assets, driver, static, cases, study):
     out = root / "grade"
     s = root.parent
     dataset = s / "manyih-author-preflight/hf.jsonl"
@@ -99,11 +102,12 @@ def main(root, assets, driver, static):
         for a, seq in r["answers"].items():
             rep = tuple(seq)
             if rep not in seen:
-                key = k + "-e4" + a
+                key = k + "-" + study + a
                 seen[rep] = key
                 jobs.append((key, c["span_records"], seq))
             links[k][a] = seen[rep]
-    print("Verified 500 sequences. Unique within task", len(jobs), flush=True)
+    n = sum(map(len, links.values()))
+    print(f"Verified {n} sequences. Unique within task", len(jobs), flush=True)
 
     def part(i):
         dst = out / ("part-" + str(i))

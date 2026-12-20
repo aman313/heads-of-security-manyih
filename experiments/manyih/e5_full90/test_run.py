@@ -66,3 +66,35 @@ def test_all_layers_and_weights():
     torch.testing.assert_close(y[3, 0], p[3, 0])
     torch.testing.assert_close(y.sum(-1), p.sum(-1))
     assert diag[3, 2] == 1
+
+
+def test_analysis():
+    from .summarize import HIGH, LOW, compare
+
+    rows = [
+        dict(cohort="a", B=HIGH, F=HIGH, N=LOW),
+        dict(cohort="b", B=LOW, F=LOW, N="missing"),
+        dict(cohort="b", B="missing", F=LOW, N=LOW),
+    ]
+    stats = compare(rows)
+    assert stats["B"]["up"] == 2 and stats["B"]["down"] == 1
+    assert stats["B"]["transitions"][HIGH][LOW] == 1
+    assert stats["F"]["up"] == stats["F"]["down"] == 1
+    assert stats["F"]["pp"] == 0 and stats["F"]["holm"] == 1
+
+
+def test_audit_rejects_wrong_dose():
+    import pytest
+
+    from .score import audit
+
+    c = dict(key="1", task=1)
+    r = dict(
+        **c,
+        answers={a: [j.CLOSE, min(j.EOS)] for a in j.ARMS},
+        full={a: [[[10.0, 10.0 * j.DOSE[a], 0, 0, 0, 1] for _ in j.FULL] for _ in range(2)] for a in j.ARMS},
+    )
+    audit(c, r)
+    r["full"]["N"][1][0][1] = 5
+    with pytest.raises(AssertionError):
+        audit(c, r)
