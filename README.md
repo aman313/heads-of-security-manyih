@@ -3,9 +3,11 @@
 Research extension of [Heads of Security](https://github.com/imperial-aisp/heads_of_security)
 for selective instruction hierarchy. This repository includes a synthetic
 four-tier data generator, seven-channel adapter, Modal experiment runner, and
-audited pilot results. It does **not** yet establish unseen-tier generalization,
-ManyIH-Bench performance, or adversarial security.
+audited pilot results. The Qwen3.5 studies cover selected ManyIH tasks.
+Claims about full-benchmark performance, unseen tiers and adversarial security
+remain open.
 
+- **[Experiment log · Phase 5 and E1–E4](experiment_log.md)** — methods, findings and open questions
 - [Pilot results and limitations](#preliminary-results-20-november-2026)
 - [Raw outputs, small gate checkpoints, and offline verification](experiments/manyih/results/README.md)
 - [Machine-readable experiment summary](experiments/manyih/results/preliminary_summary.json)
