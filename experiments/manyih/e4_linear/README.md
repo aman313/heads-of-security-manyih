@@ -1,6 +1,6 @@
 # E4 · Linear attention and full attention from layer 11
 
-[Study design and equations](SPEC.md) · [Combined experiment](COMBINED.md) · [Experiment history](../../../experiment_log.md)
+[Results](RESULTS.md) · [Study design and equations](SPEC.md) · [Combined experiment](COMBINED.md) · [Experiment history](../../../experiment_log.md)
 
 This directory contains the five-condition discovery screen. The screen uses the same 100 tasks as the earlier correlation experiment. It tests the read intervention R at 15 linear layers jointly with transfer at six full-attention layers. The recurrent state follows the native update. The model can still change later states through hidden activations and its own generated tokens.
 

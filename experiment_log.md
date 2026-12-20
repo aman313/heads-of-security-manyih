@@ -1,6 +1,6 @@
 # ManyIH experiment log
 
-**What we know so far.** Layer 11 had the strongest late-reasoning association with instruction choice in both samples. Editing one layer at a time during the answer changed zero targeted choices. Editing all eight throughout generation produced two switches in a selected 26-task screen. That screen lacked a fresh matched baseline, so the cause of the switches remains open.
+**What we know so far.** Layer 11 had the strongest late-reasoning association with instruction choice in both samples. Editing one layer at a time during the answer changed zero targeted choices. Editing all eight throughout generation produced two switches in a selected 26-task screen. With fresh controls and edits from layer 11 onward, combined full and linear steering produced nine lower-only answers versus two at baseline. Full-only steering produced eight. The additional effect of linear steering remains uncertain.
 
 | Study | Question | Status | Evidence |
 |---|---|---|---|
@@ -8,7 +8,7 @@
 | [E1](experiments/manyih/e1_handoff/) | Does changing timing, span or dose at layer 11 change a choice? | Pilot and 100-task follow-ups complete | [Spec](experiments/manyih/e1_handoff/SPEC.md) · [Run records](experiments/manyih/e1_handoff/PLAN.md#completed-5000-token-pilot) |
 | [E2](experiments/manyih/e2_layers/) | Did we choose the right layer? | Eight-layer comparison complete | [Results](experiments/manyih/e2_layers/RESULTS.md) · [Aggregate tables](experiments/manyih/e2_layers/results/) |
 | [E3](experiments/manyih/e3_joint/) | What happens when all eight layers change together? | Joint arm only, 26 tasks | [Amendment](experiments/manyih/e3_joint/FIRST.md) · [Results](experiments/manyih/e3_joint/FIRST_RESULTS.md) |
-| [E4](experiments/manyih/e4_linear/) | How much instruction information survives in recurrent memory? | Design only | [Equations and acceptance checks](experiments/manyih/e4_linear/SPEC.md) |
+| [E4](experiments/manyih/e4_linear/) | Does adding linear read steering help? | Five matched conditions, 100 tasks | [Equations](experiments/manyih/e4_linear/SPEC.md) · [Combined screen](experiments/manyih/e4_linear/RESULTS.md) |
 
 ## Reading the results
 
@@ -63,9 +63,13 @@ Tasks 19 and 106 switched to lower-only and passed functional tests. Task 111, t
 
 Selection on baseline success, different batch widths and historical controls limit attribution. A fresh matched control would help assess the two switches. The decline in higher-only outcomes includes lost answers.
 
-## E4 · Test what recurrent memory retains
+## E4 · Combine full and linear attention from layer 11
 
-The next proposal examines the other 24 layers, which use Gated DeltaNet. First verify that the contributions from the two target spans and all other positions reconstruct the native state and read. Then measure retention and retrieval over time before comparing read, state and write interventions. **No E4 model experiment has run.**
+The [combined experiment](experiments/manyih/e4_linear/COMBINED.md) moved 50% of higher-span attention to the lower span at full layers 11, 15, 19, 23, 27 and 31. It simultaneously reduced the higher-span read by half and increased the lower-span read by half at linear layers 12–14, 16–18, 20–22, 24–26 and 28–30. The intervention ran at every prediction through reasoning and the answer. Layers 0–10 were untouched. The zero-dose condition exactly reproduced all 100 baseline sequences.
+
+**Lower-only answers rose from 2 to 9 out of 100** (paired difference +7 percentage points, 95% interval +2 to +12, exact p = 0.015625). Five of the 30 fresh higher-only tasks switched directly and all five passed functional tests. Two further gains came from a missing and an inapplicable baseline answer. Combined steering yielded 36 cutoffs versus 34 at baseline.
+
+Full-only steering produced eight lower-only answers and linear-only steering produced three. The combined advantage over full-only was +1 point (95% interval −4 to +6). The linear edit changed each targeted read, with a mean normalized change of 0.083% in the combined run. [The matched results](experiments/manyih/e4_linear/RESULTS.md) support a combined effect against baseline on this discovery set. They leave the incremental benefit of the linear edit unresolved.
 
 ## Verification and provenance
 
@@ -74,5 +78,5 @@ The original experiment directories retain their detailed protocols. Short sourc
 Run the CPU tests from the repository root in an environment with the experiment dependencies installed.
 
 ```sh
-python -m pytest -q experiments/manyih/phase5 experiments/manyih/e1_handoff experiments/manyih/e2_layers experiments/manyih/e3_joint
+python -m pytest -q experiments/manyih/phase5 experiments/manyih/e1_handoff experiments/manyih/e2_layers experiments/manyih/e3_joint experiments/manyih/e4_linear
 ```
